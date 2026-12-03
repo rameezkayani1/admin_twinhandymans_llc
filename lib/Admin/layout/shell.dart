@@ -1,5 +1,6 @@
 import 'package:admin_twinhandymans_llc/Admin/pages/role.dart';
 import 'package:admin_twinhandymans_llc/Sale_System/admin_approval.dart';
+import 'package:admin_twinhandymans_llc/test.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -27,10 +28,11 @@ class Shell extends StatelessWidget {
   Widget _page(int i) {
     switch (i) {
       case Pg.dashboard:
-        return const RepManagementPage();
-
-      // return const DashboardPage();
+        // return const RepManagementPage();
+        return const DashboardPage();
       case Pg.customers:
+        // return const AdminSalesDashboard();
+
         return const CustomersPage();
       case Pg.requests:
         return const RequestsPage();
@@ -47,9 +49,9 @@ class Shell extends StatelessWidget {
       case Pg.messages:
         return const MessagesPage();
       case Pg.documents:
-        return const DocumentsPage();
+        return const RepManagementPage();
       case Pg.reviews:
-        return const ReviewsPage();
+        return const AdminSalesDashboard();
       case Pg.reports:
         return const ReportsPage();
       case Pg.users:
