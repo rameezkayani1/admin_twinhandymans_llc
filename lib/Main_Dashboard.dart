@@ -1,7 +1,12 @@
 import 'dart:ui';
+import 'package:admin_twinhandymans_llc/Admin/layout/shell.dart';
+import 'package:admin_twinhandymans_llc/Admin_sale_dashboard.dart';
+import 'package:admin_twinhandymans_llc/Sale_System/Sale_Admin.dart';
 import 'package:flutter/material.dart';
 
-// void main() => runApp(const AdminApp());
+// TODO: import your existing screens
+// import 'customer_admin_screen.dart';
+// import 'sales_dashboard_screen.dart';
 
 class AdminApp extends StatelessWidget {
   const AdminApp({super.key});
@@ -17,8 +22,27 @@ class AdminApp extends StatelessWidget {
 const _ink = Color(0xFF0B1220);
 const _teal = Color(0xFF2DD4BF);
 const _violet = Color(0xFF8B5CF6);
-const _amber = Color(0xFFF59E0B);
 const _sky = Color(0xFF38BDF8);
+
+// ---------- Smooth fade + slide page transition ----------
+Route<T> _portalRoute<T>(Widget screen) => PageRouteBuilder<T>(
+  transitionDuration: const Duration(milliseconds: 450),
+  reverseTransitionDuration: const Duration(milliseconds: 350),
+  pageBuilder: (_, __, ___) => screen,
+  transitionsBuilder: (_, anim, __, child) {
+    final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  },
+);
 
 // ---------- Reusable glass container ----------
 class Glass extends StatelessWidget {
@@ -27,6 +51,7 @@ class Glass extends StatelessWidget {
   final double radius;
   final double opacity;
   final Color? glow;
+  final double glowStrength;
   const Glass({
     super.key,
     required this.child,
@@ -34,6 +59,7 @@ class Glass extends StatelessWidget {
     this.radius = 24,
     this.opacity = 0.08,
     this.glow,
+    this.glowStrength = 0.22,
   });
 
   @override
@@ -44,7 +70,7 @@ class Glass extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (glow ?? Colors.black).withOpacity(
-              glow == null ? 0.25 : 0.18,
+              glow == null ? 0.25 : glowStrength,
             ),
             blurRadius: 40,
             offset: const Offset(0, 20),
@@ -84,49 +110,40 @@ class Glass extends StatelessWidget {
 class AdminPortalPage extends StatelessWidget {
   const AdminPortalPage({super.key});
 
+  void _open(BuildContext context, Widget screen) {
+    Navigator.of(context).push(_portalRoute(screen));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    final wide = w >= 900;
+    final wide = MediaQuery.of(context).size.width >= 800;
 
-    final customer = PortalCard(
-      accent: _teal,
-      icon: Icons.groups_rounded,
-      title: 'Customer Management',
-      subtitle: 'Accounts, tickets and customer health',
-      badge: '12 need attention',
-      stats: const [
-        ('Total customers', '8,420'),
-        ('Active this month', '6,917'),
-        ('Open tickets', '134'),
-      ],
-      bars: const [0.45, 0.62, 0.5, 0.78, 0.66, 0.9, 0.82],
-      items: const [
-        ('Northwind Traders', 'Renewal due in 5 days', Icons.autorenew_rounded),
-        ('Helix Labs', 'Support ticket escalated', Icons.priority_high_rounded),
-        ('Orbit Retail', 'New account created', Icons.person_add_alt_1_rounded),
-      ],
-      primaryAction: 'Open customers',
+    final customer = _Entrance(
+      duration: const Duration(milliseconds: 700),
+      child: PortalTile(
+        index: '01',
+        accent: _teal,
+        icon: Icons.groups_rounded,
+        title: 'Customers',
+        subtitle: 'Accounts, tickets and customer health in one place.',
+        tags: const ['Accounts', 'Tickets', 'Health'],
+        // TODO: replace with your existing customer admin screen
+        onTap: () => _open(context, const Shell()),
+      ),
     );
 
-    final sales = PortalCard(
-      accent: _violet,
-      icon: Icons.trending_up_rounded,
-      title: 'Sales Representatives',
-      subtitle: 'Targets, deals and team performance',
-      badge: '82% of monthly target',
-      stats: const [
-        ('Active reps', '46'),
-        ('Deals in pipeline', '312'),
-        ('Revenue this month', '\$1.28M'),
-      ],
-      bars: const [0.3, 0.42, 0.58, 0.52, 0.7, 0.76, 0.88],
-      items: const [
-        ('Ayesha Khan', 'Closed \$48,000 deal', Icons.emoji_events_rounded),
-        ('Daniel Moore', 'Reached 110% of quota', Icons.bolt_rounded),
-        ('Sara Ahmed', '3 follow-ups overdue', Icons.schedule_rounded),
-      ],
-      primaryAction: 'Open sales team',
+    final sales = _Entrance(
+      duration: const Duration(milliseconds: 950),
+      child: PortalTile(
+        index: '02',
+        accent: _violet,
+        icon: Icons.trending_up_rounded,
+        title: 'Sales Team',
+        subtitle: 'Targets, deals and team performance at a glance.',
+        tags: const ['Targets', 'Deals', 'Performance'],
+        // TODO: replace with your existing sales dashboard screen
+        onTap: () => _open(context, const SalesTeamDashboardPage()),
+      ),
     );
 
     return Scaffold(
@@ -142,35 +159,44 @@ class AdminPortalPage extends StatelessWidget {
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
+                  constraints: const BoxConstraints(maxWidth: 1100),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const _TopBar(),
-                      const SizedBox(height: 32),
-                      const Text(
-                        'Good morning, Admin',
+                      const SizedBox(height: 44),
+                      Text(
+                        'WORKSPACES',
                         style: TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.8,
+                          fontSize: 12,
+                          letterSpacing: 3,
+                          fontWeight: FontWeight.w600,
+                          color: _teal.withOpacity(0.9),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Choose a portal to manage. Everything updates in real time.',
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Welcome back, Admin',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 38,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Select a workspace to continue.',
+                        style: TextStyle(
+                          fontSize: 16,
                           color: Colors.white.withOpacity(0.6),
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 32),
                       wide
                           ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(child: customer),
-                                const SizedBox(width: 24),
+                                const SizedBox(width: 28),
                                 Expanded(child: sales),
                               ],
                             )
@@ -188,6 +214,276 @@ class AdminPortalPage extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---------- Entrance animation (fade + rise) ----------
+class _Entrance extends StatelessWidget {
+  final Widget child;
+  final Duration duration;
+  const _Entrance({required this.child, required this.duration});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (_, t, c) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, 30 * (1 - t)), child: c),
+      ),
+      child: child,
+    );
+  }
+}
+
+// ---------- Full-card tappable portal tile ----------
+class PortalTile extends StatefulWidget {
+  final String index;
+  final Color accent;
+  final IconData icon;
+  final String title, subtitle;
+  final List<String> tags;
+  final VoidCallback onTap;
+
+  const PortalTile({
+    super.key,
+    required this.index,
+    required this.accent,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.tags,
+    required this.onTap,
+  });
+
+  @override
+  State<PortalTile> createState() => _PortalTileState();
+}
+
+class _PortalTileState extends State<PortalTile> {
+  bool _hover = false;
+  bool _pressed = false;
+  static const _radius = 28.0;
+  static const _anim = Duration(milliseconds: 220);
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.accent;
+    return Semantics(
+      button: true,
+      label: 'Open ${widget.title}',
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : (_hover ? 1.025 : 1.0),
+        duration: _anim,
+        curve: Curves.easeOut,
+        child: Glass(
+          glow: a,
+          glowStrength: _hover ? 0.4 : 0.2,
+          radius: _radius,
+          padding: EdgeInsets.zero,
+          child: SizedBox(
+            height: 320,
+            child: Stack(
+              children: [
+                // Hover tint
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _hover ? 1 : 0,
+                      duration: _anim,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [a.withOpacity(0.20), Colors.transparent],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Large decorative icon that drifts on hover
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOutCubic,
+                  right: _hover ? -10 : -40,
+                  bottom: _hover ? -10 : -40,
+                  child: IgnorePointer(
+                    child: Icon(
+                      widget.icon,
+                      size: 240,
+                      color: a.withOpacity(_hover ? 0.16 : 0.09),
+                    ),
+                  ),
+                ),
+
+                // Content
+                Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          AnimatedScale(
+                            scale: _hover ? 1.1 : 1.0,
+                            duration: _anim,
+                            child: AnimatedRotation(
+                              turns: _hover ? -0.02 : 0,
+                              duration: _anim,
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [a, a.withOpacity(0.45)],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: a.withOpacity(0.45),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(widget.icon, color: _ink, size: 32),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            widget.index,
+                            style: TextStyle(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                              color: Colors.white.withOpacity(0.08),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.subtitle,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              height: 1.4,
+                              color: Colors.white.withOpacity(0.62),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final t in widget.tags)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: a.withOpacity(0.14),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: a.withOpacity(0.35),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    t,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: a,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Text(
+                                'Enter workspace',
+                                style: TextStyle(
+                                  color: a,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              AnimatedSlide(
+                                offset: Offset(_hover ? 0.4 : 0, 0),
+                                duration: _anim,
+                                child: Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: a,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Glowing border on hover
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedContainer(
+                      duration: _anim,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(_radius),
+                        border: Border.all(
+                          color: a.withOpacity(_hover ? 0.8 : 0),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Whole-card tap target with ripple (kept on top)
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(_radius),
+                      splashColor: a.withOpacity(0.18),
+                      highlightColor: Colors.transparent,
+                      onHover: (v) => setState(() => _hover = v),
+                      onHighlightChanged: (v) => setState(() => _pressed = v),
+                      onTap: widget.onTap,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -262,35 +558,6 @@ class _TopBar extends StatelessWidget {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           const Spacer(),
-          if (MediaQuery.of(context).size.width > 700)
-            Container(
-              width: 240,
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.search_rounded,
-                    size: 18,
-                    color: Colors.white.withOpacity(0.55),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Search portals',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.5),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(width: 12),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_none_rounded),
@@ -300,258 +567,6 @@ class _TopBar extends StatelessWidget {
             radius: 18,
             backgroundColor: Color(0x33FFFFFF),
             child: Text('A', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------- Portal card ----------
-class PortalCard extends StatelessWidget {
-  final Color accent;
-  final IconData icon;
-  final String title, subtitle, badge, primaryAction;
-  final List<(String, String)> stats;
-  final List<double> bars;
-  final List<(String, String, IconData)> items;
-
-  const PortalCard({
-    super.key,
-    required this.accent,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.badge,
-    required this.stats,
-    required this.bars,
-    required this.items,
-    required this.primaryAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Glass(
-      glow: accent,
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: accent.withOpacity(0.2),
-                  border: Border.all(color: accent.withOpacity(0.5)),
-                ),
-                child: Icon(icon, color: accent, size: 28),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: accent.withOpacity(0.16),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              badge,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: accent,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          // Stats
-          Row(
-            children: [
-              for (final s in stats)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.$2,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        s.$1,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white.withOpacity(0.55),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-
-          // Mini bar chart
-          Container(
-            height: 96,
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (int i = 0; i < bars.length; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: FractionallySizedBox(
-                        heightFactor: bars[i],
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [accent.withOpacity(0.35), accent],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          // Recent activity
-          Text(
-            'Recent activity',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.85),
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final it in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Icon(it.$3, size: 20, color: accent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            it.$1,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            it.$2,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withOpacity(0.55),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: Colors.white.withOpacity(0.35),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 14),
-
-          // Actions
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {},
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: _ink,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    primaryAction,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                onPressed: () {},
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withOpacity(0.25)),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                    horizontal: 18,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Icon(Icons.settings_outlined, size: 20),
-              ),
-            ],
           ),
         ],
       ),

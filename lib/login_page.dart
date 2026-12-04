@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:admin_twinhandymans_llc/Admin/pages/role.dart';
+import 'package:admin_twinhandymans_llc/Main_Dashboard.dart';
 import 'package:admin_twinhandymans_llc/Sale_System/Registration_form.dart';
 import 'package:admin_twinhandymans_llc/Sale_System/Sale_Portal/Sale_Screen.dart';
 // TODO: adjust this path to where SalesPortalPage lives in your project.
@@ -11,7 +12,7 @@ import 'package:get/get.dart';
 
 import 'Admin/controllers/app_controller.dart';
 import 'Admin/controllers/core/core.dart';
-import 'Admin/layout/shell.dart';
+// import 'Admin/layout/shell.dart';
 import 'Admin/widgets/widgets.dart';
 import 'Admin/pages/dashboard/dashboard_page.dart';
 
@@ -40,7 +41,7 @@ class AdminAuthController extends GetxController {
   /// Decides which screen a signed-in user should land on.
   /// sales_rep -> SalesPortalPage, everyone else -> Shell.
   static Widget homeFor(String? role) =>
-      isSalesRep(role) ? const SalesPortalPage() : const Shell();
+      isSalesRep(role) ? const SalesPortalPage() : const AdminPortalPage();
 
   static void notifyBlocked(RepAccess access) {
     if (blocked.value == null) blocked.value = access;
@@ -109,7 +110,7 @@ class AdminAuthController extends GetxController {
       if (isSalesRep(role)) {
         Get.offAll(() => const SalesPortalPage());
       } else {
-        Get.offAll(() => const Shell());
+        Get.offAll(() => const AdminPortalPage());
       }
     } on FirebaseAuthException catch (e) {
       error.value = _message(e.code);
