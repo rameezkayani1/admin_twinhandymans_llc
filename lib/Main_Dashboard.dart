@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:admin_twinhandymans_llc/Admin/layout/shell.dart';
 import 'package:admin_twinhandymans_llc/Admin_sale_dashboard.dart';
-import 'package:admin_twinhandymans_llc/Sale_System/Sale_Admin.dart';
+import 'package:admin_twinhandymans_llc/Sale_System/Sale_Admin/Sale_Admin.dart';
 import 'package:flutter/material.dart';
 
 // TODO: import your existing screens
