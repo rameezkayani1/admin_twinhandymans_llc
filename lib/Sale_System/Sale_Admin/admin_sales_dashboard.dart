@@ -25,6 +25,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ── core ────────────────────────────────────────────────────────────────────
 part 'core/sales_theme.dart';

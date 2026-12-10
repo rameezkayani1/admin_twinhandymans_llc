@@ -10,6 +10,9 @@ import 'package:flutter/foundation.dart';
 /// Web push needs a VAPID key (Firebase console > Cloud Messaging > Web config).
 const kVapidKey = '';
 
+/// Kept only so any other file that still references it keeps compiling.
+/// It is no longer thrown anywhere: duplicate leads are now allowed and the
+/// admin team reviews them.
 class DuplicateLeadException implements Exception {
   @override
   String toString() => 'duplicate';
@@ -80,26 +83,9 @@ class SalesService {
       .snapshots()
       .map((q) => q.docs.map(HistoryEntry.fromDoc).toList());
 
-  // ── Duplicate protection ────────────────────────────────────────────────
-  static String _slug(String s) {
-    final x = s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-    return x.length > 120 ? x.substring(0, 120) : x;
-  }
-
-  static String _digits(String p) {
-    final d = p.replaceAll(RegExp(r'[^0-9]'), '');
-    return d.length > 10 ? d.substring(d.length - 10) : d;
-  }
-
-  /// One open lead per (phone + service) and per (address + service),
-  /// across ALL reps. Keys are released by Cloud Functions when a lead is
-  /// marked lost / rejected.
-  List<String> dedupeKeys(String phone, String address, String service) => [
-    'p_${_digits(phone)}_${_slug(service)}',
-    'a_${_slug(address)}_${_slug(service)}',
-  ];
-
   // ── Submit a lead ───────────────────────────────────────────────────────
+  // No duplicate checks: every submission is saved as its own new lead.
+  // The admin team reviews duplicates on the admin side.
   Future<String> submitLead({
     required String repUid,
     required String repId,
@@ -114,16 +100,9 @@ class SalesService {
     required double budgetMax,
     required List<Uint8List> photos,
   }) async {
-    final keys = dedupeKeys(phone, address, service);
-
-    // Fast pre-check (before spending bandwidth on photo uploads).
-    for (final k in keys) {
-      if ((await _db.collection('dedupe_keys').doc(k).get()).exists) {
-        throw DuplicateLeadException();
-      }
-    }
-
+    // Auto-generated ID, so a lead never overwrites another one.
     final ref = _db.collection('leads').doc();
+
     final urls = <String>[];
     for (var i = 0; i < photos.length; i++) {
       final r = _storage.ref('lead_photos/$repUid/${ref.id}/$i.jpg');
@@ -131,46 +110,34 @@ class SalesService {
       urls.add(await r.getDownloadURL());
     }
 
-    // Authoritative check + write in one transaction.
-    await _db.runTransaction((tx) async {
-      for (final k in keys) {
-        if ((await tx.get(_db.collection('dedupe_keys').doc(k))).exists) {
-          throw DuplicateLeadException();
-        }
-      }
-      for (final k in keys) {
-        tx.set(_db.collection('dedupe_keys').doc(k), {
-          'leadId': ref.id,
-          'repUid': repUid,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      }
-      tx.set(ref, {
-        'repUid': repUid,
-        'repId': repId,
-        'repName': repName,
-        'customerName': customerName,
-        'phone': phone,
-        'email': email.toLowerCase(),
-        'address': address,
-        'service': service,
-        'description': description,
-        'budgetMin': budgetMin,
-        'budgetMax': budgetMax,
-        'photos': urls,
-        'status': LeadStatus.submitted,
-        'dedupeKeys': keys,
-        'customerConsent': true,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      tx.set(ref.collection('history').doc(), {
-        'action': 'created',
-        'message': 'Lead submitted by $repName ($repId)',
-        'by': repName,
-        'at': FieldValue.serverTimestamp(),
-      });
+    // Lead + first history entry written together.
+    final batch = _db.batch();
+    batch.set(ref, {
+      'repUid': repUid,
+      'repId': repId,
+      'repName': repName,
+      'customerName': customerName,
+      'phone': phone,
+      'email': email.toLowerCase(),
+      'address': address,
+      'service': service,
+      'description': description,
+      'budgetMin': budgetMin,
+      'budgetMax': budgetMax,
+      'photos': urls,
+      'status': LeadStatus.submitted,
+      'dedupeKeys': <String>[],
+      'customerConsent': true,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
+    batch.set(ref.collection('history').doc(), {
+      'action': 'created',
+      'message': 'Lead submitted by $repName ($repId)',
+      'by': repName,
+      'at': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
     return ref.id;
   }
 

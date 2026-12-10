@@ -1670,6 +1670,372 @@ class _Tracker extends StatelessWidget {
 // =========================================================
 // 2 · SUBMIT A LEAD
 // =========================================================
+
+// class _SubmitLeadView extends StatefulWidget {
+//   const _SubmitLeadView(this.c);
+//   final PortalController c;
+//   @override
+//   State<_SubmitLeadView> createState() => _SubmitLeadViewState();
+// }
+
+// class _SubmitLeadViewState extends State<_SubmitLeadView> {
+//   final _name = TextEditingController();
+//   final _phone = TextEditingController();
+//   final _email = TextEditingController();
+//   final _address = TextEditingController();
+//   final _desc = TextEditingController();
+//   final _min = TextEditingController();
+//   final _max = TextEditingController();
+//   String _service = kServices.first;
+//   final _photos = <Uint8List>[];
+//   bool _consent = false;
+//   bool _busy = false;
+//   String? _error;
+
+//   @override
+//   void dispose() {
+//     for (final t in [_name, _phone, _email, _address, _desc, _min, _max]) {
+//       t.dispose();
+//     }
+//     super.dispose();
+//   }
+
+//   Future<void> _pick() async {
+//     try {
+//       final files = await ImagePicker().pickMultiImage(
+//         maxWidth: 1600,
+//         imageQuality: 80,
+//       );
+//       for (final f in files) {
+//         if (_photos.length >= 6) break;
+//         _photos.add(await f.readAsBytes());
+//       }
+//       if (mounted) setState(() {});
+//     } catch (e) {
+//       debugPrint('pick error: $e');
+//     }
+//   }
+
+//   bool _validPhone(String p) {
+//     if (!RegExp(r'^\+?[0-9\s\-\(\)]+$').hasMatch(p)) return false;
+//     final d = p.replaceAll(RegExp(r'[^0-9]'), '');
+//     return d.length >= 7 && d.length <= 15;
+//   }
+
+//   Future<void> _submit() async {
+//     if (_busy) return;
+//     FocusScope.of(context).unfocus();
+//     final name = _name.text.trim();
+//     final phone = _phone.text.trim();
+//     final email = _email.text.trim();
+//     final address = _address.text.trim();
+//     final min = double.tryParse(_min.text.replaceAll(',', '').trim());
+//     final max = double.tryParse(_max.text.replaceAll(',', '').trim());
+
+//     String? p;
+//     if (name.isEmpty || phone.isEmpty || email.isEmpty || address.isEmpty) {
+//       p = 'Customer name, phone, email and property address are required.';
+//     } else if (!_validPhone(phone)) {
+//       p = 'Enter a valid customer phone number.';
+//     } else if (!GetUtils.isEmail(email)) {
+//       p = 'Enter a valid customer email address.';
+//     } else if (min == null || max == null || min <= 0 || max < min) {
+//       p = 'Enter the customer\'s budget range (min and max).';
+//     } else if (!_consent) {
+//       p = 'Confirm the customer agreed to be contacted.';
+//     }
+//     if (p != null) {
+//       setState(() => _error = p);
+//       return;
+//     }
+
+//     setState(() {
+//       _busy = true;
+//       _error = null;
+//     });
+//     try {
+//       await widget.c.svc.submitLead(
+//         repUid: widget.c.uid,
+//         repId: widget.c.repId,
+//         repName: widget.c.repName,
+//         customerName: name,
+//         phone: phone.replaceAll(RegExp(r'[\s\-\(\)]'), ''),
+//         email: email,
+//         address: address,
+//         service: _service,
+//         description: _desc.text.trim(),
+//         budgetMin: min!,
+//         budgetMax: max!,
+//         photos: List.of(_photos),
+//       );
+//       if (!mounted) return;
+//       for (final t in [_name, _phone, _email, _address, _desc, _min, _max]) {
+//         t.clear();
+//       }
+//       setState(() {
+//         _photos.clear();
+//         _consent = false;
+//       });
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         const SnackBar(
+//           content: Text('Lead submitted. We will follow up with the customer.'),
+//         ),
+//       );
+//       widget.c.section.value = 1;
+//     } on DuplicateLeadException {
+//       setState(
+//         () => _error =
+//             'A lead for this customer / property and service already exists, so it can\'t be submitted again.',
+//       );
+//     } on FirebaseException catch (e) {
+//       debugPrint(
+//         'submit lead firebase error: ${e.plugin} ${e.code} ${e.message}',
+//       );
+//       setState(
+//         () => _error = e.code == 'permission-denied'
+//             ? 'You do not have permission to submit leads.'
+//             : 'Could not submit the lead (${e.code}). Please try again.',
+//       );
+//     } catch (e) {
+//       setState(() => _error = 'Could not submit the lead. Please try again.');
+//       debugPrint('submit lead error: $e');
+//     } finally {
+//       if (mounted) setState(() => _busy = false);
+//     }
+//   }
+
+//   Widget _tf(
+//     TextEditingController c,
+//     String label,
+//     IconData icon, {
+//     TextInputType? type,
+//     int lines = 1,
+//     String? prefix,
+//     TextCapitalization cap = TextCapitalization.none,
+//   }) => TextField(
+//     controller: c,
+//     enabled: !_busy,
+//     style: _white,
+//     cursorColor: Colors.white,
+//     keyboardType: type,
+//     minLines: lines,
+//     maxLines: lines,
+//     textCapitalization: cap,
+//     decoration: _dec(label, icon, prefix: prefix),
+//   );
+
+//   @override
+//   Widget build(BuildContext context) => LayoutBuilder(
+//     builder: (_, b) {
+//       final two = b.maxWidth >= 640;
+//       Widget pair(Widget x, Widget y) => two
+//           ? Row(
+//               crossAxisAlignment: CrossAxisAlignment.start,
+//               children: [
+//                 Expanded(child: x),
+//                 const SizedBox(width: 12),
+//                 Expanded(child: y),
+//               ],
+//             )
+//           : Column(children: [x, const SizedBox(height: 14), y]);
+
+//       return _Card(
+//         child: Column(
+//           crossAxisAlignment: CrossAxisAlignment.stretch,
+//           children: [
+//             const Text(
+//               'Submit a secured job',
+//               style: TextStyle(
+//                 color: Colors.white,
+//                 fontSize: 20,
+//                 fontWeight: FontWeight.w800,
+//               ),
+//             ),
+//             const SizedBox(height: 4),
+//             const Text(
+//               'Only submit customers who agreed to be contacted. Duplicates are blocked automatically.',
+//               style: TextStyle(color: Colors.white60, fontSize: 13),
+//             ),
+//             const SizedBox(height: 20),
+//             pair(
+//               _tf(
+//                 _name,
+//                 'Customer name',
+//                 Icons.person_outline,
+//                 cap: TextCapitalization.words,
+//               ),
+//               _tf(
+//                 _phone,
+//                 'Customer phone',
+//                 Icons.call_outlined,
+//                 type: TextInputType.phone,
+//               ),
+//             ),
+//             const SizedBox(height: 14),
+//             pair(
+//               _tf(
+//                 _email,
+//                 'Customer email',
+//                 Icons.mail_outline,
+//                 type: TextInputType.emailAddress,
+//               ),
+//               DropdownButtonFormField<String>(
+//                 value: _service,
+//                 dropdownColor: _bg2,
+//                 style: _white,
+//                 iconEnabledColor: Colors.white70,
+//                 decoration: _dec('Service requested', Icons.handyman_outlined),
+//                 items: [
+//                   for (final s in kServices)
+//                     DropdownMenuItem(value: s, child: Text(s)),
+//                 ],
+//                 onChanged: _busy
+//                     ? null
+//                     : (v) => setState(() => _service = v ?? _service),
+//               ),
+//             ),
+//             const SizedBox(height: 14),
+//             _tf(
+//               _address,
+//               'Property address',
+//               Icons.home_outlined,
+//               cap: TextCapitalization.words,
+//             ),
+//             const SizedBox(height: 14),
+//             pair(
+//               _tf(
+//                 _min,
+//                 'Budget – minimum',
+//                 Icons.attach_money,
+//                 type: TextInputType.number,
+//               ),
+//               _tf(
+//                 _max,
+//                 'Budget – maximum',
+//                 Icons.attach_money,
+//                 type: TextInputType.number,
+//               ),
+//             ),
+//             const SizedBox(height: 14),
+//             _tf(
+//               _desc,
+//               'Job description / notes',
+//               Icons.notes_outlined,
+//               lines: 4,
+//             ),
+//             const SizedBox(height: 14),
+//             Wrap(
+//               spacing: 10,
+//               runSpacing: 10,
+//               children: [
+//                 for (var i = 0; i < _photos.length; i++)
+//                   Stack(
+//                     children: [
+//                       ClipRRect(
+//                         borderRadius: BorderRadius.circular(12),
+//                         child: Image.memory(
+//                           _photos[i],
+//                           width: 90,
+//                           height: 90,
+//                           fit: BoxFit.cover,
+//                         ),
+//                       ),
+//                       Positioned(
+//                         right: 2,
+//                         top: 2,
+//                         child: InkWell(
+//                           onTap: () => setState(() => _photos.removeAt(i)),
+//                           child: const CircleAvatar(
+//                             radius: 11,
+//                             backgroundColor: Colors.black54,
+//                             child: Icon(
+//                               Icons.close,
+//                               size: 14,
+//                               color: Colors.white,
+//                             ),
+//                           ),
+//                         ),
+//                       ),
+//                     ],
+//                   ),
+//                 if (_photos.length < 6)
+//                   InkWell(
+//                     onTap: _busy ? null : _pick,
+//                     borderRadius: BorderRadius.circular(12),
+//                     child: Container(
+//                       width: 90,
+//                       height: 90,
+//                       decoration: BoxDecoration(
+//                         borderRadius: BorderRadius.circular(12),
+//                         border: Border.all(color: Colors.white24),
+//                         color: Colors.white.withOpacity(0.05),
+//                       ),
+//                       child: const Column(
+//                         mainAxisAlignment: MainAxisAlignment.center,
+//                         children: [
+//                           Icon(
+//                             Icons.add_a_photo_outlined,
+//                             color: Colors.white70,
+//                           ),
+//                           SizedBox(height: 4),
+//                           Text(
+//                             'Photos',
+//                             style: TextStyle(
+//                               color: Colors.white60,
+//                               fontSize: 12,
+//                             ),
+//                           ),
+//                         ],
+//                       ),
+//                     ),
+//                   ),
+//               ],
+//             ),
+//             const SizedBox(height: 12),
+//             CheckboxListTile(
+//               value: _consent,
+//               onChanged: _busy
+//                   ? null
+//                   : (v) => setState(() => _consent = v ?? false),
+//               controlAffinity: ListTileControlAffinity.leading,
+//               contentPadding: EdgeInsets.zero,
+//               activeColor: _accent,
+//               title: const Text(
+//                 'The customer agreed to be contacted by Twins Handyman LLC about this job.',
+//                 style: TextStyle(color: Colors.white70, fontSize: 13),
+//               ),
+//             ),
+//             if (_error != null) ...[
+//               const SizedBox(height: 8),
+//               Container(
+//                 padding: const EdgeInsets.all(12),
+//                 decoration: BoxDecoration(
+//                   color: Colors.red.withOpacity(0.15),
+//                   borderRadius: BorderRadius.circular(12),
+//                   border: Border.all(color: Colors.redAccent.withOpacity(0.5)),
+//                 ),
+//                 child: Text(
+//                   _error!,
+//                   style: const TextStyle(
+//                     color: Color(0xFFFFB4B4),
+//                     fontSize: 13,
+//                   ),
+//                 ),
+//               ),
+//             ],
+//             const SizedBox(height: 16),
+//             _GradientButton(
+//               label: 'SUBMIT LEAD',
+//               icon: Icons.send_rounded,
+//               loading: _busy,
+//               onTap: _submit,
+//             ),
+//           ],
+//         ),
+//       );
+//     },
+//   );
+// }
 class _SubmitLeadView extends StatefulWidget {
   const _SubmitLeadView(this.c);
   final PortalController c;
@@ -1687,13 +2053,22 @@ class _SubmitLeadViewState extends State<_SubmitLeadView> {
   final _max = TextEditingController();
   String _service = kServices.first;
   final _photos = <Uint8List>[];
-  bool _consent = false;
   bool _busy = false;
   String? _error;
 
+  List<TextEditingController> get _all => [
+    _name,
+    _phone,
+    _email,
+    _address,
+    _desc,
+    _min,
+    _max,
+  ];
+
   @override
   void dispose() {
-    for (final t in [_name, _phone, _email, _address, _desc, _min, _max]) {
+    for (final t in _all) {
       t.dispose();
     }
     super.dispose();
@@ -1715,36 +2090,13 @@ class _SubmitLeadViewState extends State<_SubmitLeadView> {
     }
   }
 
-  bool _validPhone(String p) {
-    if (!RegExp(r'^\+?[0-9\s\-\(\)]+$').hasMatch(p)) return false;
-    final d = p.replaceAll(RegExp(r'[^0-9]'), '');
-    return d.length >= 7 && d.length <= 15;
-  }
-
   Future<void> _submit() async {
     if (_busy) return;
     FocusScope.of(context).unfocus();
-    final name = _name.text.trim();
-    final phone = _phone.text.trim();
-    final email = _email.text.trim();
-    final address = _address.text.trim();
-    final min = double.tryParse(_min.text.replaceAll(',', '').trim());
-    final max = double.tryParse(_max.text.replaceAll(',', '').trim());
 
-    String? p;
-    if (name.isEmpty || phone.isEmpty || email.isEmpty || address.isEmpty) {
-      p = 'Customer name, phone, email and property address are required.';
-    } else if (!_validPhone(phone)) {
-      p = 'Enter a valid customer phone number.';
-    } else if (!GetUtils.isEmail(email)) {
-      p = 'Enter a valid customer email address.';
-    } else if (min == null || max == null || min <= 0 || max < min) {
-      p = 'Enter the customer\'s budget range (min and max).';
-    } else if (!_consent) {
-      p = 'Confirm the customer agreed to be contacted.';
-    }
-    if (p != null) {
-      setState(() => _error = p);
+    // Only name and phone are required. Everything else is optional.
+    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter customer name and phone.');
       return;
     }
 
@@ -1757,47 +2109,29 @@ class _SubmitLeadViewState extends State<_SubmitLeadView> {
         repUid: widget.c.uid,
         repId: widget.c.repId,
         repName: widget.c.repName,
-        customerName: name,
-        phone: phone.replaceAll(RegExp(r'[\s\-\(\)]'), ''),
-        email: email,
-        address: address,
+        customerName: _name.text.trim(),
+        phone: _phone.text.trim(),
+        email: _email.text.trim(),
+        address: _address.text.trim(),
         service: _service,
         description: _desc.text.trim(),
-        budgetMin: min!,
-        budgetMax: max!,
+        budgetMin: double.tryParse(_min.text.replaceAll(',', '').trim()) ?? 0,
+        budgetMax: double.tryParse(_max.text.replaceAll(',', '').trim()) ?? 0,
         photos: List.of(_photos),
       );
       if (!mounted) return;
-      for (final t in [_name, _phone, _email, _address, _desc, _min, _max]) {
+      for (final t in _all) {
         t.clear();
       }
-      setState(() {
-        _photos.clear();
-        _consent = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lead submitted. We will follow up with the customer.'),
-        ),
-      );
+      setState(() => _photos.clear());
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Lead submitted.')));
       widget.c.section.value = 1;
-    } on DuplicateLeadException {
-      setState(
-        () => _error =
-            'A lead for this customer / property and service already exists, so it can\'t be submitted again.',
-      );
-    } on FirebaseException catch (e) {
-      debugPrint(
-        'submit lead firebase error: ${e.plugin} ${e.code} ${e.message}',
-      );
-      setState(
-        () => _error = e.code == 'permission-denied'
-            ? 'You do not have permission to submit leads.'
-            : 'Could not submit the lead (${e.code}). Please try again.',
-      );
     } catch (e) {
-      setState(() => _error = 'Could not submit the lead. Please try again.');
       debugPrint('submit lead error: $e');
+      // Shows the real reason so it can be fixed.
+      if (mounted) setState(() => _error = 'Could not submit: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1809,230 +2143,154 @@ class _SubmitLeadViewState extends State<_SubmitLeadView> {
     IconData icon, {
     TextInputType? type,
     int lines = 1,
-    String? prefix,
-    TextCapitalization cap = TextCapitalization.none,
-  }) => TextField(
-    controller: c,
-    enabled: !_busy,
-    style: _white,
-    cursorColor: Colors.white,
-    keyboardType: type,
-    minLines: lines,
-    maxLines: lines,
-    textCapitalization: cap,
-    decoration: _dec(label, icon, prefix: prefix),
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: TextField(
+      controller: c,
+      enabled: !_busy,
+      style: _white,
+      cursorColor: Colors.white,
+      keyboardType: type,
+      minLines: lines,
+      maxLines: lines,
+      decoration: _dec(label, icon),
+    ),
   );
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, b) {
-      final two = b.maxWidth >= 640;
-      Widget pair(Widget x, Widget y) => two
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: x),
-                const SizedBox(width: 12),
-                Expanded(child: y),
-              ],
-            )
-          : Column(children: [x, const SizedBox(height: 14), y]);
-
-      return _Card(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => _Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Submit a lead',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _tf(_name, 'Customer name', Icons.person_outline),
+        _tf(
+          _phone,
+          'Customer phone',
+          Icons.call_outlined,
+          type: TextInputType.phone,
+        ),
+        _tf(
+          _email,
+          'Email (optional)',
+          Icons.mail_outline,
+          type: TextInputType.emailAddress,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: DropdownButtonFormField<String>(
+            value: _service,
+            isExpanded: true,
+            dropdownColor: _bg2,
+            style: _white,
+            iconEnabledColor: Colors.white70,
+            decoration: _dec('Service', Icons.handyman_outlined),
+            items: [
+              for (final s in kServices)
+                DropdownMenuItem(value: s, child: Text(s)),
+            ],
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _service = v ?? _service),
+          ),
+        ),
+        _tf(_address, 'Address (optional)', Icons.home_outlined),
+        _tf(
+          _min,
+          'Budget min (optional)',
+          Icons.attach_money,
+          type: TextInputType.number,
+        ),
+        _tf(
+          _max,
+          'Budget max (optional)',
+          Icons.attach_money,
+          type: TextInputType.number,
+        ),
+        _tf(_desc, 'Notes (optional)', Icons.notes_outlined, lines: 3),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: [
-            const Text(
-              'Submit a secured job',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Only submit customers who agreed to be contacted. Duplicates are blocked automatically.',
-              style: TextStyle(color: Colors.white60, fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            pair(
-              _tf(
-                _name,
-                'Customer name',
-                Icons.person_outline,
-                cap: TextCapitalization.words,
-              ),
-              _tf(
-                _phone,
-                'Customer phone',
-                Icons.call_outlined,
-                type: TextInputType.phone,
-              ),
-            ),
-            const SizedBox(height: 14),
-            pair(
-              _tf(
-                _email,
-                'Customer email',
-                Icons.mail_outline,
-                type: TextInputType.emailAddress,
-              ),
-              DropdownButtonFormField<String>(
-                value: _service,
-                dropdownColor: _bg2,
-                style: _white,
-                iconEnabledColor: Colors.white70,
-                decoration: _dec('Service requested', Icons.handyman_outlined),
-                items: [
-                  for (final s in kServices)
-                    DropdownMenuItem(value: s, child: Text(s)),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (v) => setState(() => _service = v ?? _service),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _tf(
-              _address,
-              'Property address',
-              Icons.home_outlined,
-              cap: TextCapitalization.words,
-            ),
-            const SizedBox(height: 14),
-            pair(
-              _tf(
-                _min,
-                'Budget – minimum',
-                Icons.attach_money,
-                type: TextInputType.number,
-              ),
-              _tf(
-                _max,
-                'Budget – maximum',
-                Icons.attach_money,
-                type: TextInputType.number,
-              ),
-            ),
-            const SizedBox(height: 14),
-            _tf(
-              _desc,
-              'Job description / notes',
-              Icons.notes_outlined,
-              lines: 4,
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (var i = 0; i < _photos.length; i++)
-                  Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.memory(
-                          _photos[i],
-                          width: 90,
-                          height: 90,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      Positioned(
-                        right: 2,
-                        top: 2,
-                        child: InkWell(
-                          onTap: () => setState(() => _photos.removeAt(i)),
-                          child: const CircleAvatar(
-                            radius: 11,
-                            backgroundColor: Colors.black54,
-                            child: Icon(
-                              Icons.close,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                if (_photos.length < 6)
-                  InkWell(
-                    onTap: _busy ? null : _pick,
+            for (var i = 0; i < _photos.length; i++)
+              Stack(
+                children: [
+                  ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Container(
+                    child: Image.memory(
+                      _photos[i],
                       width: 90,
                       height: 90,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white24),
-                        color: Colors.white.withOpacity(0.05),
-                      ),
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_a_photo_outlined,
-                            color: Colors.white70,
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Photos',
-                            style: TextStyle(
-                              color: Colors.white60,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      cacheWidth: 180,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    right: 2,
+                    top: 2,
+                    child: InkWell(
+                      onTap: () => setState(() => _photos.removeAt(i)),
+                      child: const CircleAvatar(
+                        radius: 11,
+                        backgroundColor: Colors.black54,
+                        child: Icon(Icons.close, size: 14, color: Colors.white),
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              value: _consent,
-              onChanged: _busy
-                  ? null
-                  : (v) => setState(() => _consent = v ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
-              activeColor: _accent,
-              title: const Text(
-                'The customer agreed to be contacted by Twins Handyman LLC about this job.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                ],
               ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.redAccent.withOpacity(0.5)),
-                ),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(
-                    color: Color(0xFFFFB4B4),
-                    fontSize: 13,
+            if (_photos.length < 6)
+              InkWell(
+                onTap: _busy ? null : _pick,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 90,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white24),
+                    color: Colors.white.withOpacity(0.05),
+                  ),
+                  child: const Icon(
+                    Icons.add_a_photo_outlined,
+                    color: Colors.white70,
                   ),
                 ),
               ),
-            ],
-            const SizedBox(height: 16),
-            _GradientButton(
-              label: 'SUBMIT LEAD',
-              icon: Icons.send_rounded,
-              loading: _busy,
-              onTap: _submit,
-            ),
           ],
         ),
-      );
-    },
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.redAccent.withOpacity(0.5)),
+            ),
+            child: Text(
+              _error!,
+              style: const TextStyle(color: Color(0xFFFFB4B4), fontSize: 13),
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _GradientButton(
+          label: 'SUBMIT LEAD',
+          icon: Icons.send_rounded,
+          loading: _busy,
+          onTap: _submit,
+        ),
+      ],
+    ),
   );
 }
 
